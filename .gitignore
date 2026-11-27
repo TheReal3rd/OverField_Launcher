@@ -1,0 +1,20 @@
+# Private server. Keep that project in its own repository.
+/of-ps-main/
+
+# Installed game client and patch backups.
+/OverField/
+/.of-client-backups/
+
+# Local launcher state and captured traffic.
+/.of-launch-logs/
+/.of-session-diff/
+/Packet Dumps/
+
+# Python and archives.
+__pycache__/
+*.py[cod]
+*.zip
+*.pem
+*.key
+.venv/
+venv/
