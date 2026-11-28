@@ -11,5 +11,5 @@ if "%PY%"=="" (
 if "%PY%"=="" set PY=python
 
 echo Starting OverField Launcher...
-%PY% launcher_gui.py
+%PY% launcher_gui.py %*
 if errorlevel 1 pause

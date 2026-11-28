@@ -233,8 +233,9 @@ class MultiplayerTestApp(tk.Tk):
             )
             self.log("Enter the same scene/channel on each account to see each other.")
         except Exception as exc:
-            self.log(f"ERROR: {exc}")
-            self.after(0, lambda: messagebox.showerror("MP launch failed", str(exc)))
+            message = str(exc)
+            self.log(f"ERROR: {message}")
+            self.after(0, lambda msg=message: messagebox.showerror("MP launch failed", msg))
         finally:
             self.after(0, lambda: self._set_busy(False))
 
@@ -275,8 +276,9 @@ class MultiplayerTestApp(tk.Tk):
             self._next_slot = slot + 1
             self.log(f"Client {slot}: use a unique login (e.g. mp{slot}).")
         except Exception as exc:
-            self.log(f"ERROR: {exc}")
-            self.after(0, lambda: messagebox.showerror("Client launch failed", str(exc)))
+            message = str(exc)
+            self.log(f"ERROR: {message}")
+            self.after(0, lambda msg=message: messagebox.showerror("Client launch failed", msg))
         finally:
             self.after(0, lambda: self._set_busy(False))
 

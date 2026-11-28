@@ -46,6 +46,38 @@ def _default_log(msg: str) -> None:
     print(msg, flush=True)
 
 
+def certificate_paths() -> list[Path]:
+    """Files the launcher regenerates: relay pins, relay cert/key, login cert/key."""
+    return [
+        Path.home() / ".config" / "of-ps" / "relay-pins.json",
+        SERVER_DIR / "data" / "relay" / "cert.pem",
+        SERVER_DIR / "data" / "relay" / "key.pem",
+        SERVER_DIR / "certs" / "login.crt",
+        SERVER_DIR / "certs" / "login.key",
+    ]
+
+
+def clear_certificates(log: LogFn = _default_log) -> int:
+    """Delete relay pins and the relay/login certs so they are regenerated.
+
+    Returns how many files were removed.
+    """
+    removed = 0
+    for path in certificate_paths():
+        try:
+            if path.is_file() or path.is_symlink():
+                path.unlink()
+                removed += 1
+                log(f"Removed {path}")
+        except OSError as exc:
+            log(f"WARNING: could not remove {path}: {exc}")
+    if removed:
+        log(f"Cleared {removed} certificate file(s). They regenerate on next start.")
+    else:
+        log("No certificate files to clear.")
+    return removed
+
+
 def log_dir_for(user: Optional[str] = None) -> Path:
     user = user or os.environ.get("USER", "user")
     for d in (

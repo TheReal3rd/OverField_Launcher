@@ -6,6 +6,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# --- Clear certificates and exit --------------------------------------------
+# Removes relay pins and the relay/login certs so they regenerate next start.
+if [[ "${1:-}" == "--clear-certs" || "${1:-}" == "--clear-certificates" ]]; then
+  exec python3 "$ROOT/launcher_gui.py" --clear-certs
+fi
+
 # --- GUI is the default entrypoint ------------------------------------------
 # With no arguments (or only --gui), open the configure-then-launch window.
 # Pass --cli to use the old non-interactive flow.

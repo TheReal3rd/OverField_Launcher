@@ -386,11 +386,14 @@ class LauncherApp(tk.Tk):
             )
             self.log("Game started (Wine). This window stays open for Stop server / logs.")
         except Exception as exc:
-            self.log(f"ERROR: {exc}")
+            # Bind the text now: Python clears `exc` when the except block ends,
+            # but the scheduled lambda runs later on the tk event loop.
+            message = str(exc)
+            self.log(f"ERROR: {message}")
             if self._server_proc is None:
                 core.stop_game_tunnel(log=self.log)
                 core.stop_game_relay(log=self.log)
-            self.after(0, lambda: messagebox.showerror("Launch failed", str(exc)))
+            self.after(0, lambda msg=message: messagebox.showerror("Launch failed", msg))
         finally:
             self.after(0, lambda: self._set_busy(False))
 
@@ -450,7 +453,23 @@ class LauncherApp(tk.Tk):
         self.log("Local server stop requested.")
 
 
-def main() -> None:
+def main(argv: Optional[list[str]] = None) -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="OverField launcher")
+    parser.add_argument(
+        "--clear-certs",
+        "--clear-certificates",
+        dest="clear_certs",
+        action="store_true",
+        help="Delete relay pins and the relay/login certs, then exit.",
+    )
+    args = parser.parse_args(argv)
+
+    if args.clear_certs:
+        core.clear_certificates()
+        return
+
     app = LauncherApp()
     app.mainloop()
 
