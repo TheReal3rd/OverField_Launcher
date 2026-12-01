@@ -1,37 +1,52 @@
 # OverField launcher
 
-Linux and Windows helper that points the OverField client at a private server. It can start a local server when that server is installed beside this folder, or join a server that is already running somewhere else.
+Linux and Windows helper for this private OverField server. It hosts `of-ps-main` on this machine, or joins a server that is already running. The game client stays on `127.0.0.1`.
 
-The private server itself is not part of this repository. Place a separate `of-ps-main` checkout next to these files when you want Host mode.
-
-## What it does
-
-- Opens a window where you choose **Host local private server** or **Join external server**.
-- Remembers the last mode, address, and ports in `~/.config/of-ps/launcher.json`.
-- Patches the local game client so official update and dispatch names land on the server you chose.
-- On Linux, builds a small `redir_connect.so` and preloads it under Wine so those connections stay on your server.
-- Join mode keeps the game on `127.0.0.1` and carries that traffic to the real server over the encrypted landing on port `21011`.
-- Host mode starts `of-ps-main` on this machine when that folder is present.
-
-`./launch.sh` opens the window. `./launch.sh --cli --help` lists the scripted options. `launcher.bat` starts the same window on Windows. `./launch_mp.sh` is a separate single-machine multiplayer test and needs the server checkout.
+The server is a separate checkout of [of-ps](https://github.com/byzp/of-ps), placed in `of-ps-main`. It is not committed in this repository.
 
 ## Requirements
 
 - Python 3.10 or newer, with Tk (`python3-tk` on Debian or Ubuntu).
-- The OverField client installed at `OverField/launcher.exe` next to the launcher. The client is not included here.
-- Linux play: Wine and `gcc` (the redirect library is compiled on launch).
-- Windows play: the redirect DLL build in `tools/build_redir_win.bat`.
-- Host mode: an `of-ps-main` checkout in this folder, with its own Python virtualenv. That project is not in this repo.
-- Join mode: the dedicated server must be running and TCP `21011` must be open. The game still uses HTTP `21000` and game TCP `11033` on the machine you are sitting at.
+- The OverField client at `OverField/launcher.exe`. The client is not included. This tree targets the global client **1.0.9** (build `ef00bcd296e82ea4ebeeced2acc8d6e0`, Unity **2021.3.45f2**). Resource package `2026-10-24-12-00-58_2026-11-23-15-53-19`.
+- Linux: Wine and `gcc`. The connect redirect is compiled on launch.
+- Windows: `tools/build_redir_win.bat` for the redirect DLL.
+- Host mode: `of-ps-main` with its virtualenv (`requirements-server.txt`).
+- Join mode: the dedicated server must accept TCP `21011`.
+
+`./launch.sh` opens the window. `launcher.bat` does the same on Windows. `./launch.sh --clear-certs` deletes saved relay and login certificates. `./launch_mp.sh` is a local multiplayer test and needs the server checkout.
+
+```bash
+of-ps-main/venv/bin/python tests/run.py
+```
+
+That run checks launcher settings, HTTP dispatch, a new-account login, the main game systems, and the join landing. It does not start the game client.
+
+## Differences from the original server
+
+The original project is [byzp/of-ps](https://github.com/byzp/of-ps). It expects `python main.py` and mitmproxy (`Redirect.py`) in front of the client.
+
+This setup replaces that proxy:
+
+- The client talks only to `127.0.0.1`. HTTP is port `21000`. Game TCP is port `11033`.
+- Join mode carries those two ports to the real server inside TLS on port `21011`. The open network does not see the game ports.
+- Official domains (`inutan.com`, `volces.com`, `volcengineapi.com`) are rewritten to that landing. Numeric IP addresses are not rewritten. Game files are not switched to HTTPS.
+- Host mode starts the server with the game tunnel off. Friends still join through port `21011`.
+- Last launcher settings are stored in `~/.config/of-ps/launcher.json`.
+
+Server behavior that is not in the original is described in `of-ps-main/README.md`.
 
 ## Layout
 
-| File | Role |
+| Path | Role |
 | --- | --- |
-| `launcher_gui.py` | Settings window |
-| `launcher_core.py` | Patch, redirect, server start, and join landing |
-| `patch_client.py` | Writes the server address into the local client |
-| `redir_connect.c` | Linux/Wine connect redirect |
-| `redir_connect_win.c` | Windows connect redirect |
-| `tools/game_relay_hop.py` | Local landing used when joining a remote server |
-| `launch.sh` | Linux entry point |
+| `launch.sh`, `launcher.bat` | Start the window |
+| `launcher_gui.py` | Host or join window |
+| `launcher_core.py` | Patch the client, build the redirect, start the server or the landing |
+| `launcher_mp_gui.py`, `launch_mp.sh` | Local multiplayer test |
+| `patch_client.py` | Write the server address into the local client |
+| `redir_connect.c` | Linux/Wine domain redirect |
+| `redir_connect_win.c` | Windows domain redirect |
+| `tools/game_relay_hop.py` | Local landing used in join mode |
+| `tests/` | Server and launcher checks |
+| `OverField/` | Installed client. Not in git |
+| `of-ps-main/` | Private server checkout. Own git repo, not in this one |

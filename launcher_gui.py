@@ -215,6 +215,9 @@ class LauncherApp(tk.Tk):
         ttk.Button(
             actions, text="Config Manager", command=self._open_config_manager
         ).pack(side="left", padx=8)
+        ttk.Button(
+            actions, text="Restore game files", command=self._restore_content
+        ).pack(side="left", padx=8)
         ttk.Button(actions, text="Quit", command=self._on_close).pack(side="right")
 
         log_frame = ttk.LabelFrame(self, text="Log")
@@ -452,6 +455,25 @@ class LauncherApp(tk.Tk):
         self._server_proc = None
         self.log("Local server stop requested.")
 
+    def _restore_content(self) -> None:
+        import content_delivery
+
+        if not messagebox.askyesno(
+            "Restore game files",
+            "Put back every file a content pack changed and remove files the pack added?",
+        ):
+            return
+        try:
+            count = content_delivery.restore(core.GAME_DIR)
+        except content_delivery.ContentError as exc:
+            self.log(f"ERROR: restore failed: {exc}")
+            messagebox.showerror("Restore game files", str(exc))
+            return
+        if count == 0:
+            self.log("No content-pack changes to restore.")
+        else:
+            self.log(f"Restored {count} game file(s) from the content backup.")
+
 
 def main(argv: Optional[list[str]] = None) -> None:
     import argparse
@@ -464,10 +486,25 @@ def main(argv: Optional[list[str]] = None) -> None:
         action="store_true",
         help="Delete relay pins and the relay/login certs, then exit.",
     )
+    parser.add_argument(
+        "--restore-content",
+        action="store_true",
+        help="Put back game files changed by a content pack, then exit.",
+    )
     args = parser.parse_args(argv)
 
     if args.clear_certs:
         core.clear_certificates()
+        return
+    if args.restore_content:
+        import content_delivery
+
+        try:
+            count = content_delivery.restore(core.GAME_DIR)
+        except content_delivery.ContentError as exc:
+            print(f"ERROR: restore failed: {exc}")
+            raise SystemExit(1)
+        print("No content-pack changes to restore." if count == 0 else f"Restored {count} game file(s).")
         return
 
     app = LauncherApp()

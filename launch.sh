@@ -11,6 +11,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ "${1:-}" == "--clear-certs" || "${1:-}" == "--clear-certificates" ]]; then
   exec python3 "$ROOT/launcher_gui.py" --clear-certs
 fi
+if [[ "${1:-}" == "--restore-content" ]]; then
+  exec python3 "$ROOT/launcher_gui.py" --restore-content
+fi
 
 # --- GUI is the default entrypoint ------------------------------------------
 # With no arguments (or only --gui), open the configure-then-launch window.
@@ -422,6 +425,11 @@ launch_game() {
   # Wine ignores its hosts file for getaddrinfo; HttpDNS also returns public
   # dispatch/gate IPs. Hook connect() so those still land on local of-ps.
   export LD_PRELOAD="$REDIR_SO${LD_PRELOAD:+:$LD_PRELOAD}"
+  # MelonLoader is version.dll next to the game. Wine's builtin copy hides it.
+  case ";${WINEDLLOVERRIDES:-};" in
+    *";version="*) ;;
+    *) export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+$WINEDLLOVERRIDES;}version=n,b" ;;
+  esac
   "$WINE" "$GAME_EXE"
 }
 

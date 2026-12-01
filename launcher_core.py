@@ -370,6 +370,7 @@ def launch_game(
     so = build_redir(host, http_port, game_port, log=log)
     env = os.environ.copy()
     env["WINEPREFIX"] = str(wineprefix)
+    env["WINEDLLOVERRIDES"] = wine_dll_overrides(env.get("WINEDLLOVERRIDES", ""))
     env["LD_PRELOAD"] = str(so) + (":" + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
     log(f"Launching Wine: {GAME_EXE}")
     log(f"LD_PRELOAD={so} -> {host}")
@@ -378,12 +379,30 @@ def launch_game(
     env["OF_REDIR_LOG"] = "1"
     env["OF_REDIR_LOG_PATH"] = str(redir_log)
     log(f"Connect log: {redir_log}")
+    import content_delivery
+
+    content_delivery.deliver(
+        f"http://{host}:{http_port}",
+        GAME_DIR,
+        log,
+    )
     return subprocess.Popen(
         [wine, str(GAME_EXE)],
         cwd=str(GAME_DIR),
         env=env,
         start_new_session=True,
     )
+
+
+def wine_dll_overrides(existing: str = "") -> str:
+    """Load the game's version.dll instead of Wine's builtin one.
+
+    MelonLoader installs itself as version.dll beside the executable. Wine
+    prefers its builtin version.dll, so the loader never starts.
+    """
+    parts = [part for part in existing.split(";") if part and not part.startswith("version=")]
+    parts.append("version=n,b")
+    return ";".join(parts)
 
 
 def which_wine() -> str:

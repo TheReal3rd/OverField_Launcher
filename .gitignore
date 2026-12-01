@@ -10,6 +10,9 @@
 /.of-session-diff/
 /Packet Dumps/
 
+# Test tools. Kept local only; no shipped code depends on them.
+/tests/
+
 # Python and archives.
 __pycache__/
 *.py[cod]
